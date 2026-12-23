@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import ShowCard from '../components/ShowCard';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { GENRE_LABELS } from '../utils/genres';
+import { getLocalGenreMap, getLocalMovies } from '../utils/localMovies';
 
 const API_KEY = import.meta.env.VITE_TMDB_API_KEY;
 
@@ -13,6 +14,15 @@ function Home() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!API_KEY) {
+      setGenreMap(getLocalGenreMap());
+      const fallbackMovies = getLocalMovies();
+      setFeatured(fallbackMovies[0] || null);
+      setTrending(fallbackMovies.slice(1, 6));
+      setLoading(false);
+      return;
+    }
+
     const moviesUrl = `https://api.themoviedb.org/3/discover/movie?api_key=${API_KEY}&language=id-ID&sort_by=popularity.desc&primary_release_date.gte=2016-01-01`;
     const genresUrl = `https://api.themoviedb.org/3/genre/movie/list?api_key=${API_KEY}&language=id-ID`;
 
@@ -35,7 +45,13 @@ function Home() {
         setTrending(validMovies.slice(1, 6));
         setLoading(false);
       })
-      .catch(() => setLoading(false));
+      .catch(() => {
+        setGenreMap(getLocalGenreMap());
+        const fallbackMovies = getLocalMovies();
+        setFeatured(fallbackMovies[0] || null);
+        setTrending(fallbackMovies.slice(1, 6));
+        setLoading(false);
+      });
   }, []);
 
   if (loading) return <LoadingSpinner />;

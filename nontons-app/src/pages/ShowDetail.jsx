@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { GENRE_LABELS } from '../utils/genres';
+import { getLocalMovieById } from '../utils/localMovies';
 
 const API_KEY = import.meta.env.VITE_TMDB_API_KEY;
 
@@ -23,6 +24,13 @@ function ShowDetail() {
     setLoading(true);
     setError(false);
 
+    if (!API_KEY) {
+      setMovie(getLocalMovieById(id));
+      setError(!getLocalMovieById(id));
+      setLoading(false);
+      return;
+    }
+
     fetch(`https://api.themoviedb.org/3/movie/${id}?api_key=${API_KEY}&language=id-ID`)
       .then((res) => {
         if (!res.ok) throw new Error('Not found');
@@ -33,7 +41,9 @@ function ShowDetail() {
         setLoading(false);
       })
       .catch(() => {
-        setError(true);
+        const fallbackMovie = getLocalMovieById(id);
+        setMovie(fallbackMovie);
+        setError(!fallbackMovie);
         setLoading(false);
       });
   }, [id]);

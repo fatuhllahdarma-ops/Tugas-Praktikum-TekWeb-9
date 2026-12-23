@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import ShowCard from '../components/ShowCard';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { GENRE_LABELS } from '../utils/genres';
+import { getLocalGenres, getLocalGenreMap, getLocalMovies } from '../utils/localMovies';
 
 const API_KEY = import.meta.env.VITE_TMDB_API_KEY;
 
@@ -19,6 +20,12 @@ function Shows() {
   const [totalPages, setTotalPages] = useState(1);
 
   useEffect(() => {
+    if (!API_KEY) {
+      setGenres(getLocalGenres());
+      setGenreMap(getLocalGenreMap());
+      return;
+    }
+
     fetch(`https://api.themoviedb.org/3/genre/movie/list?api_key=${API_KEY}&language=id-ID`)
       .then((res) => {
         if (!res.ok) throw new Error('Periksa kembali VITE_TMDB_API_KEY di file .env');
@@ -36,7 +43,10 @@ function Shows() {
         setGenres(listGenres);
         setGenreMap(map);
       })
-      .catch((err) => setError(err.message));
+      .catch(() => {
+        setGenres(getLocalGenres());
+        setGenreMap(getLocalGenreMap());
+      });
   }, []);
 
   useEffect(() => {
@@ -49,6 +59,29 @@ function Shows() {
     setError(null);
 
     const timer = setTimeout(() => {
+      if (!API_KEY) {
+        const localMovies = getLocalMovies();
+        const searchText = search.trim().toLowerCase();
+        let fallbackMovies = localMovies;
+
+        if (searchText) {
+          fallbackMovies = fallbackMovies.filter((movie) =>
+            (movie.title || '').toLowerCase().includes(searchText)
+          );
+        }
+        if (selectedGenre !== 'Semua') {
+          fallbackMovies = fallbackMovies.filter((movie) =>
+            movie.genre_ids?.includes(Number(selectedGenre))
+          );
+        }
+
+        setTotalPages(1);
+        setShows(fallbackMovies);
+        setLoading(false);
+        setLoadingMore(false);
+        return;
+      }
+
       let url = '';
       if (search.trim()) {
         url = `https://api.themoviedb.org/3/search/movie?api_key=${API_KEY}&language=id-ID&query=${encodeURIComponent(
